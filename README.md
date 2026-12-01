@@ -32,3 +32,8 @@ Upload the folder to any static host (Netlify, Vercel, Cloudflare Pages, cPanel)
 Posts live in a Supabase project (free), not in this repository. Setup takes about 10 minutes: follow `SETUP-BLOG.md`, then add your Supabase URL and anon key to `assets/js/config.js`.
 Manage posts at `/blog/admin/` (email and password login). Edits go live instantly. Formatting in posts: `# Heading`, `## Subheading`, `**bold**`, `*italic*`, `[text](url)`, and `-` lists.
 Until Supabase is connected, the blog shows one demo post so you can check the layout.
+
+## Running locally
+Run from inside this folder with `npx serve .`. The `serve.json` here turns off clean URLs, which otherwise
+break the relative CSS and JS paths on pages like `/industries/daycare-centres` and the demo.
+Do not serve the folder above this one. Then open `http://localhost:3000`.

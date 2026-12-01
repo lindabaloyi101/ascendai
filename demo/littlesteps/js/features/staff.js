@@ -1,0 +1,10 @@
+/* Staff clock-in and leave. */
+const onLeave=id=>S.leave.some(l=>l.st===id&&l.s==='Approved'&&l.from<=td()&&l.to>=td());
+V.staff=function(){const sa=S.sa[td()]||{};
+ return`<h1>Staff</h1><div class=card><h3>Today’s attendance</h3><table><tr><th>Name<th>Class<th>Status<th></tr>${M(S.st,s=>{const r=sa[s.id]||{};return`<tr><td>${esc(s.name)}<small>${esc(s.role)} · ${esc(s.phone)}</small><td>${esc(cn(s.cls))}<td>${onLeave(s.id)?chip('On leave','warn'):r.out?chip('Out '+r.out):r.in?chip('In since '+r.in,'ok'):chip('Not in','bad')}<td class=act>${!r.in?`<button onclick="clock('${s.id}','in')">Clock in</button>`:!r.out?`<button class=sec onclick="clock('${s.id}','out')">Clock out</button>`:''}`})}</table></div>
+<div class=card><h3>Leave requests</h3><div class=tools><button onclick="leaveForm()">+ Request leave</button></div><table>${M([...S.leave].reverse(),l=>`<tr><td>${esc(nm2(l.st))}<small>${esc(l.type)}</small><td>${l.from} → ${l.to}<td>${chip(l.s,l.s==='Approved'?'ok':l.s==='Declined'?'bad':'warn')}<td>${l.s==='Pending'?`<button onclick="leaveAct('${l.id}','Approved')">Approve</button><button class=sec onclick="leaveAct('${l.id}','Declined')">Decline</button>`:''}`)}</table></div>`};
+function nm2(id){return(S.st.find(s=>s.id===id)||{name:'?'}).name}
+function clock(id,k){const s=S.sa[td()]=S.sa[td()]||{};(s[id]=s[id]||{})[k]=hm();log('staff',`${nm2(id)} clocked ${k}`);render()}
+function leaveForm(){open(`<form onsubmit="return saveLeave(this)"><h3>Request leave</h3><div class=fg><label>Staff member<select name=st>${M(S.st,s=>`<option value=${s.id}>${esc(s.name)}</option>`)}</select></label><label>Type<select name=type>${opts(['Annual leave','Sick leave','Family responsibility'])}</select></label><label>From<input type=date name=from value=${td()}></label><label>To<input type=date name=to value=${td()}></label></div><button>Submit</button> ${cancel}</form>`)}
+function saveLeave(f){S.leave.push({id:uid(),s:'Pending',...fd(f)});save();shut();render();return false}
+function leaveAct(id,s){S.leave.find(l=>l.id===id).s=s;save();render()}

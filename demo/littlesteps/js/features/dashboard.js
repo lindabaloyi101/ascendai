@@ -1,0 +1,12 @@
+/* Dashboard. */
+V.dashboard=function(){const a=A(),ch=S.ch,pr=ch.filter(c=>a[c.id]&&a[c.id].s!=='absent'),ab=ch.filter(c=>a[c.id]&&a[c.id].s==='absent'),here=pr.filter(c=>!a[c.id].out),ni=ch.filter(c=>!a[c.id]),late=hm()>=S.cut,fl=S.log.filter(l=>l.type==='flag'&&l.d===td()).length;
+ return`<h1>Good ${hm()<'12:00'?'morning':'afternoon'}</h1><p class=mu>${new Date().toLocaleDateString('en-ZA',{dateStyle:'full'})} · ${esc(S.name)}</p>
+<div class=stats>${[['Enrolled',ch.length],['Present',pr.length],['Absent',ab.length],['Not yet checked in',ni.length,late&&ni.length],['Still at centre',here.length],['Staff on duty',S.st.length],['Outstanding fees',money(outst())]].map(([l,v,w])=>`<div class="card stat ${w?'warn':''}"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+${late&&ni.length?`<div class=card style="border-color:var(--wr)"><b>Follow up:</b> ${ni.length} child${ni.length>1?'ren':''} not checked in by ${S.cut}: ${ni.map(c=>esc(c.name)).join(', ')}. <a href="#" onclick="go('attendance');return false">Open attendance</a></div>`:''}
+${fl?`<div class=card style="border-color:var(--bad)">🚨 ${fl} unauthorised collection attempt${fl>1?'s':''} flagged today. <a href="#" onclick="go('saferelease');return false">Review</a></div>`:''}
+<div class=grid><div class=card><h3>Classes</h3><table><tr><th>Class<th>Enrolled<th>In<th>Staff<th>Ratio</tr>${M(S.cl,c=>{const k=ch.filter(x=>x.cls===c.id),p=k.filter(x=>a[x.id]&&a[x.id].s!=='absent'&&!a[x.id].out).length,s=S.st.filter(x=>x.cls===c.id).length;return`<tr><td>${esc(c.name)}<small>${esc(c.age)}</small><td>${k.length}/${c.cap}<div class=bar><i style="width:${Math.min(100,k.length/c.cap*100)}%"></i></div><td>${p}<td>${s}<td>${s?(p/s).toFixed(1)+':1':'–'}`})}</table></div>
+<div class=card><h3>Medical alerts (here now)</h3>${here.filter(c=>c.med).length?M(here.filter(c=>c.med),c=>`<p style="margin:6px 0"><b>${esc(c.name)}</b> ${chip(esc(c.med),'bad')}</p>`):'<p class=mu>None recorded.</p>'}
+<h3 style="margin-top:16px">Recent activity</h3>${M(S.log.slice(0,6),l=>`<p style="margin:5px 0">${esc(l.text)}<small>${fdt(l.t)}</small></p>`)}</div></div>`};
+const _db=V.dashboard;
+V.dashboard=function(){const h=_db(),n=S.apps.filter(a=>['New','In review','Ready to enrol'].includes(stat(a))).length;
+ return n?h.replace('<div class=grid>',()=>`<div class=card style="border-color:var(--wr)"><b>Enrolment:</b> ${n} application${n>1?'s':''} waiting for review. <a href="#" onclick="go('enrol');return false">Open enrolment</a></div><div class=grid>`):h};

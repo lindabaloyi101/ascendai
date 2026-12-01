@@ -1,0 +1,34 @@
+/* Automated reminders (extends the communication screen). */
+const CH=['WhatsApp','In-app','Email','SMS'],DEF=[
+{id:'feesoon',name:'Fee due soon',desc:'Unpaid invoices shortly before the 7th.',from:-3,to:-1,fee:1,ch:['WhatsApp','In-app'],tpl:'Hi {parent}, a friendly reminder that {amount} for {child} is due on {due_date}. Thank you – {centre}'},
+{id:'feedue',name:'Fee due today',desc:'Unpaid invoices on the due date.',from:0,to:0,fee:1,ch:['WhatsApp'],tpl:'Hi {parent}, {amount} for {child} is due today. Please send proof of payment. – {centre}'},
+{id:'late1',name:'Late payment: first notice',desc:'3 to 13 days after the due date.',from:3,to:13,fee:1,ch:['WhatsApp','Email'],tpl:'Hi {parent}, our records show {amount} is outstanding for {child} (due {due_date}). Please settle it or contact us to arrange payment. – {centre}'},
+{id:'late2',name:'Late payment: final notice',desc:'14 or more days after the due date.',from:14,to:999,fee:1,ch:['WhatsApp','Email','SMS'],tpl:'FINAL NOTICE: {amount} for {child} was due on {due_date} and is still unpaid. Please pay immediately or call us. – {centre}'},
+{id:'notin',name:'Child not checked in',desc:'After the “expected by” time on the Attendance screen (today only).',safety:1,ch:['WhatsApp','In-app'],tpl:'Hi {parent}, {child} has not yet arrived at {centre}. Is everything okay? Please let us know.'},
+{id:'tempcol',name:'Temporary collector expiring',desc:'The day before and on the day a temporary or emergency authorisation expires.',safety:1,ch:['In-app','WhatsApp'],tpl:'Hi {parent}, the temporary collection permission for {collector} ({child}) expires on {date}.'},
+{id:'bday',name:'Birthday tomorrow',desc:'Notifies the centre the day before a child’s birthday.',ch:['In-app'],tpl:'{child} has a birthday tomorrow 🎂 – {centre}'},
+{id:'docs',name:'Outstanding consent forms',desc:'Weekly, for children without photo and communication consent on file.',ch:['WhatsApp','Email'],tpl:'Hi {parent}, we still need the signed consent form for {child}. Please return it to {centre}. Thank you.'}];
+const R=()=>{if(!S.rules){S.rules=JSON.parse(JSON.stringify(DEF)).map(r=>({on:true,...r}));S.sent={}}return S.rules},sim=()=>S.sim||td(),fill=(t,v)=>t.replace(/\{(\w+)\}/g,(_,k)=>v[k]==null?'{'+k+'}':v[k]);
+function hits(r,s){const o=[],ad=n=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return td(d)},df=(a,b)=>Math.round((new Date(a+'T12:00:00')-new Date(b+'T12:00:00'))/864e5),push=(k,c,v,to)=>{const g=(c&&c.g[0])||{};o.push({key:r.id+':'+k,ph:g.ph,to:to||g.n||'Parent',v:{parent:g.n||'Parent',child:c?c.name.split(' ')[0]:'',centre:S.name,...v}})};
+ if(r.fee)S.inv.forEach(i=>{const b=bal(i),c=K1(i.child),rel=df(s,due(i.month));if(b>0&&c&&rel>=r.from&&rel<=r.to)push(i.id,c,{amount:money(b),due_date:due(i.month)})});
+ if(r.id==='notin'&&s===td()&&hm()>=S.cut)S.ch.filter(c=>!A()[c.id]).forEach(c=>push(c.id+s,c,{}));
+ if(r.id==='tempcol')S.col.filter(x=>!x.rev&&x.type!=='permanent'&&x.date>=s&&x.date<=ad(1)).forEach(x=>push(x.id+(x.date>s?'pre':'day'),K1(x.child),{collector:x.name,date:x.date}));
+ if(r.id==='bday')S.ch.filter(c=>c.dob.slice(5)===ad(1).slice(5)).forEach(c=>push(c.id+s,c,{},'Centre staff'));
+ if(r.id==='docs')S.ch.filter(c=>!c.consent).forEach(c=>push(c.id+Math.floor(df(s,'2020-01-06')/7),c,{}));
+ return o.filter(h=>!S.sent[h.key])}
+let ctab='send';
+const _c=V.comms;
+V.comms=function(){const H='<h1>Communication Centre</h1>',t=`<div class=tools><button class="${ctab==='send'?'':'sec'}" onclick="ctab='send';render()">Send message</button><button class="${ctab==='auto'?'':'sec'}" onclick="ctab='auto';render()">Automated reminders</button></div>`;
+ if(ctab==='send')return _c().replace(H,H+t);
+ const rs=R(),runs=S.msg.filter(m=>m.a==='auto').slice(-5).reverse();
+ return H+t+`<p class=mu>In the live product these rules run every day. Here, click <b>Run enabled rules now</b> to simulate the daily job. Messages are recorded, not actually sent. Placeholders: {parent} {child} {amount} {due_date} {centre}</p>
+<div class=tools><label>Simulated date<input type=date value=${sim()} onchange="S.sim=this.value;save();render()"></label><button onclick="runAll()">Run enabled rules now</button><button class=sec onclick="S.sent={};save();toast('Sent history cleared');render()">Reset sent history</button></div>
+${M(rs,r=>`<div class=card><label style="display:flex;gap:8px;align-items:center;color:var(--tx);font-size:16px"><input type=checkbox ${r.on?'checked':''} onchange="setR('${r.id}','on',this.checked)"><b>${esc(r.name)}</b> ${r.safety?chip('Safety – parents can’t mute','warn'):''}</label><small>${esc(r.desc)}</small>
+${r.fee?`<div class=fg style="margin-top:8px"><label>From (days vs due date)<input type=number value=${r.from} onchange="setR('${r.id}','from',+this.value)"></label><label>To<input type=number value=${r.to} onchange="setR('${r.id}','to',+this.value)"></label></div>`:''}
+<p style="margin:8px 0">${M(CH,x=>`<label style="display:inline-block;margin-right:12px;color:var(--tx)"><input type=checkbox ${r.ch.includes(x)?'checked':''} onchange="setCh('${r.id}','${x}',this.checked)"> ${x}</label>`)}</p>
+<label>Message template<textarea rows=3 onchange="setR('${r.id}','tpl',this.value)">${esc(r.tpl)}</textarea></label><button class=sec style="margin-top:6px" onclick="prevRule('${r.id}')">Preview recipients</button></div>`)}
+<div class=card><h3>Recent automated runs</h3>${M(runs,m=>`<p style="margin:8px 0">${chip(esc(m.aud),'ok')} ${esc(m.text)}<small>${m.n} recipient${m.n>1?'s':''} · ${esc(m.chs.join(', '))} · ${fdt(m.t)}</small></p>`)||'<p class=mu>No automated runs yet.</p>'}</div>`};
+function setR(id,k,v){R().find(r=>r.id===id)[k]=v;save()}
+function setCh(id,c,on){const r=R().find(x=>x.id===id);r.ch=on?[...new Set([...r.ch,c])]:r.ch.filter(x=>x!==c);save()}
+function prevRule(id){const r=R().find(x=>x.id===id),h=hits(r,sim());open(`<h3>${esc(r.name)}: preview</h3><p class=mu>${h.length} message${h.length===1?'':'s'} for ${sim()}</p><div style="max-height:55vh;overflow:auto">${M(h,x=>`<p style="margin:8px 0"><b>${esc(x.to)}</b> ${x.v.child&&x.to!==x.v.child?'<small style=display:inline>('+esc(x.v.child)+')</small>':''}<br>${esc(fill(r.tpl,x.v))} ${x.ph?`<a href="${wa(x.ph,fill(r.tpl,x.v))}" target=_blank rel=noopener>WhatsApp</a>`:''}</p>`)||'<p class=mu>Nobody matches yet. Try another simulated date.</p>'}</div><p>${cancel}</p>`)}
+function runAll(){let tot=0;R().filter(r=>r.on).forEach(r=>{const h=hits(r,sim());if(!h.length)return;h.forEach(x=>S.sent[x.key]=1);tot+=h.length;S.msg.push({id:uid(),t:Date.now(),a:'auto',aud:r.name,kind:'Automated',chs:r.ch,text:fill(r.tpl,h[0].v)+(h.length>1?' (+'+(h.length-1)+' similar)':''),sched:'',n:h.length});log('msg',`Automated: ${r.name} – ${h.length} message${h.length>1?'s':''}`)});save();toast(tot?tot+' reminders generated':'Nothing to send right now');render()}
